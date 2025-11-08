@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PixCloud – 2FA Setup</title>
+  <style>
+    body {
+      display: flex;
+       align-items: center; 
+       justify-content: center;
+      height: 100vh; 
+      background: #f5f5f5; 
+      font-family: Arial;
+    }
+    body {
+      background-image: url('register.jpg'); 
+      background-size: cover; 
+      background-position: center; 
+      background-repeat: no-repeat; 
+      height: 100vh; 
+      margin: 0; 
+      font-family: Arial, sans-serif;
+    }
+    .box {
+      background: white;
+       padding: 30px; 
+       border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2); 
+      text-align: center;
+      width: 350px;
+    }
+    input { 
+        padding: 8px; 
+        margin: 10px 0; 
+        width: 90%;
+     }
+    button { 
+        padding: 10px;
+         background: #2196f3;
+          border: none;
+           color: white; 
+           border-radius: 6px; 
+           cursor: pointer;
+         }
+    img { 
+        margin-top: 15px; 
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Register & Set Up MFA</h2>
+    <input type="email" id="email" placeholder="Enter your email" required><br>
+    <button id="genBtn">Generate QR</button>
+    <div id="qrBox" style="display:none;">
+      <p>Scan this QR code in Google Authenticator:</p>
+      <img id="qrImg" width="200">
+      <p>Then go to <a href="login.html">Login Page</a></p>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("genBtn").onclick = async () => {
+      const email = document.getElementById("email").value.trim();
+      if (!email) return alert("Enter an email first!");
+
+      const res = await fetch("http://localhost:3000/generate-mfa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+
+      document.getElementById("qrImg").src = data.qr;
+      document.getElementById("qrBox").style.display = "block";
+
+      localStorage.setItem("userEmail", email);
+    };
+  </script>
+</body>
+</html>

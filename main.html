@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PixCloud - Main</title>
+  <style>
+    body {
+      font-family: Arial;
+      margin: 0;
+      background: white;
+      color: black;
+    }
+    body {
+      background-image: url('cloud.jpeg'); 
+      background-size: cover; 
+      background-position: center; 
+      background-repeat: no-repeat; 
+      height: 100vh; 
+      margin: 0; 
+      font-family: Arial, sans-serif;
+    }
+    .header {
+      background: #568ed8;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      position: relative;
+    }
+    #logoutBtn {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      background: white;
+      color: black;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .dark-btn {
+      position: absolute;
+      top: 50px;
+      right: 20px;
+      padding: 6px 10px;
+      background: #333;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .sidebar {
+      position: fixed;
+      top: 120px;
+      left: 0;
+      width: 160px;
+      height: 100%;
+      background: #f0f0f0;
+      padding: 15px 10px;
+    }
+    .sidebar button {
+      display: block;
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 8px;
+      background: #ffd966;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .main {
+      margin-left: 180px;
+      padding: 20px;
+    }
+    fieldset {
+      border: 2px solid #444;
+      border-radius: 8px;
+      padding: 20px;
+      background: #f9f9f9;
+    }
+    legend {
+      font-weight: bold;
+      font-size: 18px;
+      padding: 0 10px;
+      background-color: beige;
+    }
+    .button-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    input[type="text"] {
+      padding: 6px;
+      width: 200px;
+    }
+    .btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      color: white;
+    }
+    .search {
+      background: #4caf50;
+    }
+    .upload {
+      background: #2196f3;
+    }
+    .image-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .image-card {
+      position: relative;
+      display: inline-block;
+    }
+    .image-card img {
+      max-width: 150px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      display: block;
+    }
+    .image-card button {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: red;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .tags {
+      margin-top: 5px;
+      font-size: 12px;
+      color: #555;
+      cursor: pointer;
+    }
+    /* Drag drop */
+    #dropZone {
+      border: 2px dashed darkgray;
+      padding: 20px;
+      margin-top: 10px;
+      text-align: center;
+      border-radius: 6px;
+      background: #f0f0f0;
+      color: #555;
+    }
+    #dropZone.dragover {
+      background: #d6ffd6;
+    }
+    /* Dark mode */
+    body.dark-mode {
+      background-color: black;
+      color: white;
+    }
+    .header.dark-mode {
+      background-color: black;
+    }
+    .sidebar.dark-mode {
+      background-color: black;
+    }
+    .sidebar.dark-mode button {
+      background-color: black;
+      color: white;
+    }
+    .main.dark-mode {
+      background-color: black;
+    }
+    fieldset.dark-mode {
+      background-color: black;
+      border-color: #555;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    📸 Pix Cloud
+    <button id="logoutBtn">Logout</button>
+    <button id="darkModeToggle" class="dark-btn">Dark Mode</button>
+  </div>
+
+  <div class="sidebar">
+    <button id="btnMyImages">My Images</button>
+    <button id="btnMyTags">My Tag Zone</button>
+    <button id="btnTrash">Trash</button>
+  </div>
+
+  <div class="main">
+    <fieldset>
+      <legend>Gallery Control Panel</legend>
+      <div class="button-row">
+        <input type="text" id="searchInput" placeholder="Search by tag...">
+        <button class="btn search" id="searchBtn">Search</button>
+        <button class="btn upload" id="uploadBtn">Upload Image</button>
+        <input type="file" id="imageInput" multiple style="display:none;">
+      </div>
+      <div id="dropZone">Drag & Drop Images Here</div>
+      <div class="image-container" id="imageContainer"></div>
+    </fieldset>
+  </div>
+
+  <script>
+    // --- Data ---
+    let images = JSON.parse(localStorage.getItem('images') || '[]');
+    let currentView = 'none';
+
+    // --- Save ---
+    function saveImages() {
+      localStorage.setItem('images', JSON.stringify(images));
+    }
+
+    // --- Upload from input ---
+    const imageInput = document.getElementById('imageInput');
+    document.getElementById('uploadBtn').onclick = () => imageInput.click();
+    imageInput.onchange = (e) => handleFiles(e.target.files);
+
+    // --- Drag & Drop ---
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    // --- Handle files ---
+    function handleFiles(files) {
+      for (let file of files) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          images.push({
+            id: Date.now() + Math.random(),
+            name: file.name,
+            src: reader.result,
+            tags: [],
+            trash: false
+          });
+          saveImages();
+          if (currentView === 'images') displayImages();
+        };
+        reader.readAsDataURL(file);
+      }
+      imageInput.value = '';
+    }
+
+    // --- Display ---
+    const imageContainer = document.getElementById('imageContainer');
+    function displayImages(filterTag = null, trashView = false) {
+      currentView = trashView ? 'trash' : 'images';
+      imageContainer.innerHTML = '';
+
+      const filtered = images.filter(
+        (img) => img.trash === trashView && (!filterTag || img.tags.includes(filterTag))
+      );
+
+      if (filtered.length === 0) {
+        imageContainer.innerHTML = '<p>No images found.</p>';
+        return;
+      }
+
+      filtered.forEach((img) => {
+        const card = document.createElement('div');
+        card.className = 'image-card';
+
+        const imgEl = document.createElement('img');
+        imgEl.src = img.src;
+
+        const btn = document.createElement('button');
+        btn.textContent = trashView ? 'Restore' : 'Delete';
+        btn.onclick = () => {
+          img.trash = !img.trash;
+          saveImages();
+          displayImages(filterTag, trashView);
+        };
+
+        const tagDiv = document.createElement('div');
+        tagDiv.className = 'tags';
+        tagDiv.textContent = 'Tags: ' + (img.tags.length ? img.tags.join(', ') : 'None');
+        tagDiv.onclick = () => {
+          const newTag = prompt('Add tag for this image:', '');
+          if (newTag) {
+            img.tags.push(newTag);
+            saveImages();
+            displayImages(filterTag, trashView);
+          }
+        };
+
+        card.appendChild(imgEl);
+        card.appendChild(btn);
+        card.appendChild(tagDiv);
+        imageContainer.appendChild(card);
+      });
+    }
+
+    // --- Sidebar ---
+    document.getElementById('btnMyImages').onclick = () => displayImages();
+    document.getElementById('btnTrash').onclick = () => displayImages(null, true);
+    document.getElementById('btnMyTags').onclick = () => {
+      currentView = 'tags';
+      imageContainer.innerHTML = '';
+      const allTags = new Set();
+      images.forEach((img) => img.tags.forEach((tag) => allTags.add(tag)));
+      if (allTags.size === 0) {
+        imageContainer.innerHTML = '<p>No tags available.</p>';
+        return;
+      }
+      allTags.forEach((tag) => {
+        const div = document.createElement('div');
+        div.textContent = tag;
+        div.style.padding = '5px 10px';
+        div.style.margin = '5px 0';
+        div.style.background = '#ffd966';
+        div.style.borderRadius = '5px';
+        div.onclick = () => displayImages(tag);
+        imageContainer.appendChild(div);
+      });
+    };
+
+    // --- Search ---
+    const searchInput = document.getElementById('searchInput');
+    document.getElementById('searchBtn').onclick = () => {
+      displayImages(searchInput.value.trim());
+    };
+
+    // --- Dark mode ---
+    document.getElementById('darkModeToggle').onclick = () => {
+      document.body.classList.toggle('dark-mode');
+      document.querySelector('.header').classList.toggle('dark-mode');
+      document.querySelector('.sidebar').classList.toggle('dark-mode');
+      document.querySelector('.main').classList.toggle('dark-mode');
+      document.querySelector('fieldset').classList.toggle('dark-mode');
+    };
+
+    // --- Logout ---
+    document.getElementById('logoutBtn').onclick = () => {
+      localStorage.removeItem('loggedIn');
+      window.location.href = 'login.html';
+    };
+
+    // Show My Images by default
+    displayImages();
+  </script>
+</body>
+</html>
